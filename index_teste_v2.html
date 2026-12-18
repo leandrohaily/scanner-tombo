@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <title>Invent Jus - Leitor de Código de Barras</title>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+
+      font-family: Arial, Helvetica, sans-serif;
+
+      background:
+        radial-gradient(circle at top,
+        #102957 0%,
+        #041b3d 45%,
+        #021228 100%);
+
+      color: white;
+    }
+
+    body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .scanner-card {
+
+      width: calc(100vw - 14px);
+      max-width: 760px;
+
+      margin: 60px auto 0 auto;
+
+      padding: 30px 28px 34px 28px;
+
+      border-radius: 34px;
+
+      box-sizing: border-box;
+
+      background:
+        rgba(21, 41, 76, 0.88);
+
+      border:
+        1px solid rgba(255,255,255,0.10);
+
+      box-shadow:
+        0 20px 45px rgba(0,0,0,0.35),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .logo {
+
+      width: 395px;
+      max-width: 78%;
+
+      display: block;
+
+      margin: 0 auto 22px auto;
+    }
+
+    h1 {
+
+      margin: 4px 0 30px 0;
+
+      text-align: center;
+
+      font-size: 31px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+
+      margin: 0 0 28px 0;
+
+      text-align: center;
+
+      font-size: 25px;
+      font-weight: 500;
+
+      color:
+        rgba(255,255,255,0.78);
+    }
+
+    .reader-wrapper {
+
+      position: relative;
+
+      width: 100%;
+
+      aspect-ratio: 4 / 3;
+
+      border-radius: 24px;
+
+      overflow: hidden;
+
+      background: black;
+
+      box-shadow:
+        0 10px 28px rgba(0,0,0,0.35);
+    }
+
+    #reader {
+
+      width: 100%;
+      height: 100%;
+    }
+
+    #reader video {
+
+      width: 100% !important;
+      height: 100% !important;
+
+      object-fit: cover !important;
+    }
+
+    .overlay {
+
+      position: absolute;
+
+      inset: 0;
+
+      pointer-events: none;
+
+      z-index: 10;
+    }
+
+    .scan-box {
+
+      position: absolute;
+
+      left: 11%;
+      right: 11%;
+
+      top: 23%;
+
+      height: 54%;
+
+      background:
+        rgba(255,255,255,0.10);
+    }
+
+    @keyframes laserMove {
+
+      0% {
+        top: 25%;
+      }
+
+      50% {
+        top:74%;
+      }
+
+      100% {
+        top: 25%;
+      }
+    }
+
+    .laser {
+
+      position: absolute;
+
+      left: 11%;
+      right: 11%;
+
+      height: 4px;
+
+      background: #ff3a3a;
+
+      box-shadow:
+        0 0 8px #ff3a3a,
+        0 0 18px #ff3a3a;
+
+      animation:
+        laserMove 1.7s ease-in-out infinite;
+    }
+
+    .corner {
+
+      position: absolute;
+
+      width: 58px;
+      height: 58px;
+
+      border-color: white;
+      border-style: solid;
+    }
+
+    .top-left {
+
+      left: 11%;
+      top: 23%;
+
+      border-width: 6px 0 0 6px;
+    }
+
+    .top-right {
+
+      right: 11%;
+      top: 23%;
+
+      border-width: 6px 6px 0 0;
+    }
+
+    .bottom-left {
+
+      left: 11%;
+      bottom: 23%;
+
+      border-width: 0 0 6px 6px;
+    }
+
+    .bottom-right {
+
+      right: 11%;
+      bottom: 23%;
+
+      border-width: 0 6px 6px 0;
+    }
+
+    .hint {
+
+      position: absolute;
+
+      left: 0;
+      right: 0;
+
+      bottom: 42px;
+
+      text-align: center;
+
+      font-size: 24px;
+
+      font-weight: 700;
+
+      color:
+        rgba(255,255,255,0.82);
+
+      text-shadow:
+        0 1px 4px rgba(0,0,0,0.85);
+    }
+
+    .status {
+
+      margin-top: 28px;
+
+      text-align: center;
+
+      font-size: 28px;
+      font-weight: 700;
+
+      color:
+        rgba(255,255,255,0.90);
+    }
+
+    .cancel-container {
+
+      margin-top: 24px;
+
+      display: flex;
+      justify-content: center;
+    }
+
+    .cancel-button {
+
+      width: 340px;
+      max-width: 80%;
+
+      height: 74px;
+
+      border: none;
+
+      border-radius: 22px;
+
+      cursor: pointer;
+
+      color: white;
+
+      font-size: 30px;
+      font-weight: 700;
+
+      background:
+        linear-gradient(
+          180deg,
+          #ef3737 0%,
+          #c91515 100%
+        );
+
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.28),
+        0 8px 18px rgba(0,0,0,0.30);
+    }
+
+    /* OVERLAY VERDE DE SUCESSO */
+
+    #successOverlay {
+
+      position: fixed;
+
+      inset: 0;
+
+      background: rgba(0, 168, 89, 0.96);
+
+      display: none;
+
+      flex-direction: column;
+
+      align-items: center;
+
+      justify-content: center;
+
+      z-index: 9999;
+    }
+
+    @media (max-width: 768px) {
+
+      .scanner-card {
+
+        width: calc(100vw - 10px);
+
+        padding:
+          26px 18px 30px 18px;
+
+        border-radius: 30px;
+      }
+
+      .logo {
+
+        width: 340px;
+        max-width: 82%;
+      }
+
+      h1 {
+
+        font-size: 28px;
+      }
+
+      .subtitle {
+
+        font-size: 18px;
+      }
+
+      .hint {
+
+        font-size: 18px;
+      }
+
+      .status {
+
+        font-size: 26px;
+      }
+
+      .cancel-button {
+
+        width: 300px;
+
+        height: 66px;
+
+        font-size: 26px;
+      }
+    }
+
+    @media (max-width: 420px) {
+
+      .scanner-card {
+
+        width: calc(100vw - 8px);
+
+        padding:
+          22px 14px 28px 14px;
+
+        border-radius: 26px;
+
+        margin-top: 10px;
+      }
+
+      .logo {
+
+        width: 300px;
+        max-width: 84%;
+      }
+
+      h1 {
+
+        font-size: 24px;
+      }
+
+      .subtitle {
+
+        font-size: 16px;
+
+        margin-bottom: 22px;
+      }
+
+      .corner {
+
+        width: 46px;
+        height: 46px;
+      }
+
+      .hint {
+
+        font-size: 15px;
+
+        bottom: 28px;
+      }
+
+      .status {
+
+        font-size: 24px;
+
+        margin-top: 24px;
+      }
+
+      .cancel-button {
+
+        width: 260px;
+
+        height: 60px;
+
+        font-size: 24px;
+
+        border-radius: 18px;
+      }
+    }
+
+
+    /* Painel de teste: oculto no funcionamento normal. */
+    #diagnostico[hidden], #diagnostico [hidden] { display: none !important; }
+    #diagnostico {
+      margin-top: 24px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    #diagnostico pre {
+      font: 12px/1.55 monospace;
+      white-space: pre-wrap;
+      margin: 12px 0;
+      user-select: text;
+    }
+    #diagnostico button {
+      background: #244477;
+      color: white;
+      border: 1px solid #7693c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 4px 4px 4px 0;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    #entradaZoom { width: 100%; }
+    #seletorCamera { width: 100%; margin: 8px 0; padding: 10px;
+      border-radius: 8px; background: #244477; color: white; font-size: 15px; }
+    #reader canvas[data-captura-v2] { display: none !important; }
+    #reader video { object-position: center center; }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="scanner-card">
+
+    <img
+      class="logo"
+      src="logo-inventjus.png"
+      alt="Invent Jus"
+    />
+
+    <h1>
+      Leitor de código de barras
+    </h1>
+
+    <p class="subtitle">
+      Centralize a etiqueta patrimonial dentro da área de leitura.
+    </p>
+
+    <div class="reader-wrapper">
+
+      <div id="reader"></div>
+
+      <div class="overlay">
+
+        <div class="scan-box"></div>
+
+        <div class="laser"></div>
+
+        <div class="corner top-left"></div>
+        <div class="corner top-right"></div>
+
+        <div class="corner bottom-left"></div>
+        <div class="corner bottom-right"></div>
+
+        <div class="hint">
+          Aproxime e mantenha o código alinhado na horizontal
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="status" id="status">
+      Lendo...
+    </div>
+
+    <div class="cancel-container">
+
+      <button
+        class="cancel-button"
+        onclick="cancelarLeitura()">
+
+        Cancelar
+
+      </button>
+
+    </div>
+
+
+    <section id="diagnostico" hidden aria-label="Diagnóstico técnico">
+      <strong>Diagnóstico técnico — versão de teste 2</strong>
+      <div id="selecaoCamera" hidden>
+        <label for="seletorCamera">Câmera traseira para o teste</label>
+        <select id="seletorCamera"><option value="">Seleção automática</option></select>
+      </div>
+      <pre id="resultadoDiagnostico">Aguardando câmera...</pre>
+      <div id="controleZoom" hidden>
+        <label for="entradaZoom">Zoom de câmera (experimental)</label>
+        <input id="entradaZoom" type="range" />
+      </div>
+      <button id="copiarDiagnostico" type="button">Copiar diagnóstico</button>
+      <button id="modoComparacao" type="button">Testar câmera original</button>
+      <button id="modoArea" type="button">Testar área retangular</button>
+      <button id="reiniciarTeste" type="button" hidden onclick="location.reload()">Nova leitura</button>
+      <div id="mensagemCopia" role="status"></div>
+    </section>
+
+  </div>
+
+  <!-- OVERLAY VERDE -->
+
+  <div id="successOverlay">
+
+    <div style="font-size:72px">
+      ✔
+    </div>
+
+    <div style="font-size:22px; font-weight:800">
+      TOMBO LIDO
+    </div>
+
+  </div>
+
+  <script>
+    /*
+     * INVENTJUS — LEITOR WEB | VERSÃO DE TESTE 2
+     * - Preserva o layout, o retorno FlutterFlow e a configuração de câmera Android.
+     * - iOS V2: captura nativa + ZXing JS com recorte sem distorção e pixels reais.
+     * - Seleção da câmera por nome, quando exposta; fallback para html5-qrcode V1.
+     * - modo=v1 compara o motor anterior com a mesma câmera selecionada.
+     * - Restringe a decodificação a CODE_128 e CODE_39 no construtor.
+     * - Diagnóstico opcional: ?diagnostico=1
+     * - Teste isolado, sem navegar ao FlutterFlow: ?diagnostico=1&teste=1
+     * - Comparações: &modo=original (câmera original), &area=1 (recorte experimental).
+     */
+
+    const APP_URL =
+      "https://inventjus-prod.flutterflow.app/listaBensInventariadosCopy";
+
+    const params = new URLSearchParams(window.location.search);
+    const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const diagnostico = params.get("diagnostico") === "1";
+    const testeIsolado = params.get("teste") === "1";
+    const modoOriginal = params.get("modo") === "original";
+    const testarArea = params.get("area") === "1";
+    const modoV1 = params.get("modo") === "v1";
+    // Na primeira abertura, procura a câmera principal pelo rótulo exato (não por índice).
+    const cameraEscolhida = params.has("camera") ? params.get("camera") : "principal";
+    let capturaDireta = false;
+    let streamDireto = null;
+    let timerDecodificacao = null;
+    let contagemQuadros = 0;
+    let tempoUltimoQuadro = null;
+    let tempoAcumulado = 0;
+    let recorteReal = null;
+    let dispositivos = [];
+    const seletorCamera = document.getElementById("seletorCamera");
+    const selecaoCamera = document.getElementById("selecaoCamera");
+
+    let html5QrCode;
+    let leituraFinalizada = false;
+    let inicioPendente = null;
+    let perfilCamera = "Aguardando abertura";
+    let estadoFoco = "Aguardando";
+    let ultimaLeitura = null;
+    let inicioLeitura = 0;
+    let timerFoco;
+    let timerDiagnostico;
+    let formatosNativos = "Não consultado";
+    let erroCamera = "";
+    let ultimoRelatorio = "";
+    let zoomOcupado = false;
+    let camerasDisponiveis = [];
+    const status = document.getElementById("status");
+    const painel = document.getElementById("diagnostico");
+    const resultadoDiagnostico = document.getElementById("resultadoDiagnostico");
+    const controleZoom = document.getElementById("controleZoom");
+    const entradaZoom = document.getElementById("entradaZoom");
+
+    if (diagnostico || testeIsolado) painel.hidden = false;
+
+    // Mantém URL, parâmetros, codificação e cache-buster originais.
+    function voltarParaApp(tombo) {
+      if (testeIsolado) {
+        // Não envia o tombo à produção durante o teste isolado.
+        document.getElementById("successOverlay").style.display = "none";
+        status.innerText = tombo ? "Código lido! (teste isolado)" : "Leitura cancelada (teste isolado)";
+        document.getElementById("reiniciarTeste").hidden = false;
+        return;
+      }
+
+      if (tombo) {
+        document.getElementById("successOverlay").style.display = "flex";
+      }
+
+      const url =
+        `${APP_URL}?tombo=${encodeURIComponent(tombo)}&scanner_return=1&t=${Date.now()}`;
+      window.location.href = url;
+    }
+
+    function obterVideo() {
+      return document.querySelector("#reader video");
+    }
+
+    function obterTrack() {
+      return obterVideo()?.srcObject?.getVideoTracks()?.[0] || null;
+    }
+
+    // Libera a câmera mesmo quando o start falha parcialmente.
+    async function liberarScanner(scanner = html5QrCode) {
+      clearTimeout(timerDecodificacao);
+      const tracks = obterVideo()?.srcObject?.getTracks() || [];
+      if (streamDireto) {
+        streamDireto.getTracks().forEach(track => track.stop());
+        streamDireto = null;
+        const video = obterVideo();
+        if (video) { video.pause(); video.srcObject = null; }
+      }
+      if (scanner) {
+        try {
+          if (scanner.isScanning) await scanner.stop();
+        } catch (e) {
+          console.log("Erro ao parar câmera:", e);
+        }
+        try {
+          scanner.clear();
+        } catch (e) {
+          console.log("Erro ao limpar leitor:", e);
+        }
+      }
+      tracks.forEach(track => track.stop());
+      if (capturaDireta) document.getElementById("reader").replaceChildren();
+    }
+
+    function pararTimers() {
+      clearTimeout(timerFoco);
+      clearInterval(timerDiagnostico);
+      clearTimeout(timerDecodificacao);
+    }
+
+    async function finalizar(tombo) {
+      if (leituraFinalizada) return;
+      leituraFinalizada = true;
+      pararTimers();
+
+      if (tombo !== "") {
+        ultimaLeitura = {
+          tombo,
+          segundosDesdeCameraPronta: inicioLeitura
+            ? Number(((performance.now() - inicioLeitura) / 1000).toFixed(2))
+            : null
+        };
+        status.innerText = "Código lido!";
+        tocarBeep();
+        document.getElementById("successOverlay").style.display = "flex";
+      }
+      // Captura o relatório ANTES de desligar a câmera.
+      atualizarDiagnostico();
+
+      try {
+        // Evita stop concorrente com uma abertura ainda em andamento.
+        if (inicioPendente) await inicioPendente.catch(() => {});
+      } finally {
+        await liberarScanner();
+        if (tombo !== "") await new Promise(resolve => setTimeout(resolve, 250));
+        voltarParaApp(tombo);
+      }
+    }
+
+    function cancelarLeitura() {
+      return finalizar("");
+    }
+
+    // Beep de confirmação original (sujeito às políticas de áudio do navegador).
+    function tocarBeep() {
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        const audioCtx = new Audio();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.type = "sine";
+        oscillator.frequency.value = 900;
+        gainNode.gain.value = 0.18;
+        oscillator.start();
+        setTimeout(() => {
+          oscillator.stop();
+          audioCtx.close().catch(() => {});
+        }, 150);
+      } catch (e) {
+        console.log("Erro beep:", e);
+      }
+    }
+
+    // Mantém as restrições existentes (em especial resolução e câmera).
+    async function aplicarControleCamera(track, controle) {
+      const anteriores = track.getConstraints?.() || {};
+      await track.applyConstraints({
+        ...anteriores,
+        advanced: [...(anteriores.advanced || []), controle]
+      });
+    }
+
+    async function ativarAutofocoContinuo() {
+      if (leituraFinalizada) return;
+      try {
+        const track = obterTrack();
+        if (!track || typeof track.getCapabilities !== "function" ||
+            typeof track.applyConstraints !== "function") {
+          estadoFoco = "API de controle não exposta";
+          return;
+        }
+        const modos = track.getCapabilities()?.focusMode;
+        if (!Array.isArray(modos) || !modos.includes("continuous")) {
+          estadoFoco = "Foco contínuo não exposto; foco automático do navegador";
+          return;
+        }
+        await aplicarControleCamera(track, { focusMode: "continuous" });
+        const focoReal = track.getSettings?.()?.focusMode;
+        estadoFoco = focoReal === "continuous"
+          ? "Contínuo confirmado"
+          : "Contínuo solicitado; confirmação não disponível (" + (focoReal || "sem informação") + ")";
+      } catch (e) {
+        estadoFoco = "Solicitação de foco não aceita";
+        console.log("Autofoco contínuo não disponível:", e);
+      } finally {
+        if (!leituraFinalizada) atualizarDiagnostico();
+      }
+    }
+
+    // Resolução negociada e tamanho do canvas de processamento são diferentes.
+    // O relatório não contém identificadores privados de hardware.
+    const exibir = valor => valor === undefined || valor === null || valor === ""
+      ? "Não informado" : typeof valor === "object" ? JSON.stringify(valor) : String(valor);
+
+    function atualizarDiagnostico() {
+      if (!(diagnostico || testeIsolado)) return;
+      const track = obterTrack();
+      const video = obterVideo();
+      const canvas = document.querySelector("#reader canvas");
+      let settings = {}, caps = {};
+      try {
+        settings = track?.getSettings?.() || {};
+        caps = track?.getCapabilities?.() || {};
+      } catch (e) {
+        console.log("Diagnóstico da câmera:", e);
+      }
+
+      const linhas = [
+        "Sistema: " + (isIOS ? "iOS/iPadOS" : "Android/outro"),
+        "Perfil: " + perfilCamera,
+        "Versão: teste 2",
+        "Biblioteca: " + (capturaDireta ? "ZXing JS 0.21.3 — captura direta" : "html5-qrcode 2.3.8"),
+        "Câmera solicitada: " + (cameraEscolhida || "Automática"),
+        "Quadros processados (V2): " + contagemQuadros,
+        "Tempo último quadro (V2): " + exibir(tempoUltimoQuadro) + " ms",
+        "Tempo médio por quadro (V2): " + (contagemQuadros ? (tempoAcumulado / contagemQuadros).toFixed(1) + " ms" : "—"),
+        "Recorte real (V2): " + exibir(recorteReal),
+        "Formatos: CODE_128, CODE_39",
+        "Câmera: " + exibir(track?.label),
+        "Orientação: " + exibir(settings.facingMode),
+        "Resolução negociada: " + exibir(settings.width) + " × " + exibir(settings.height),
+        "Vídeo real: " + (video?.videoWidth || 0) + " × " + (video?.videoHeight || 0),
+        "Canvas de leitura: " + (canvas ? canvas.width + " × " + canvas.height : "Não informado"),
+        "Área: " + (testarArea ? "Retângulo experimental" : capturaDireta ? "Região visível, sem redimensionar" : "Imagem inteira"),
+        "FPS de câmera: " + exibir(settings.frameRate),
+        "Foco: " + estadoFoco,
+        "Modo de foco atual: " + exibir(settings.focusMode),
+        "Modos de foco: " + exibir(caps.focusMode),
+        "Zoom atual: " + exibir(settings.zoom),
+        "Capacidade de zoom: " + exibir(caps.zoom),
+        "BarcodeDetector disponível: " + (typeof window.BarcodeDetector === "function" ? "Sim" : "Não"),
+        "Formatos nativos disponíveis: " + formatosNativos,
+        "Câmeras expostas: " + (camerasDisponiveis.join(" | ") || "Não informado")
+      ];
+
+      if (erroCamera) linhas.push("Observação: " + erroCamera);
+      if (ultimaLeitura) {
+        linhas.push("Último tombo: " + ultimaLeitura.tombo);
+        linhas.push("Tempo desde a câmera pronta: " + exibir(ultimaLeitura.segundosDesdeCameraPronta) + " s");
+      }
+
+      ultimoRelatorio = linhas.join("\n");
+      resultadoDiagnostico.textContent = ultimoRelatorio;
+
+      // Controle de zoom apenas no diagnóstico e se suportado pelo navegador.
+      if (!leituraFinalizada && caps.zoom && Number.isFinite(caps.zoom.min) &&
+          Number.isFinite(caps.zoom.max) && caps.zoom.max > caps.zoom.min) {
+        controleZoom.hidden = false;
+        entradaZoom.min = caps.zoom.min;
+        entradaZoom.max = caps.zoom.max;
+        entradaZoom.step = caps.zoom.step > 0 ? caps.zoom.step : "any";
+        if (!zoomOcupado && document.activeElement !== entradaZoom) {
+          entradaZoom.value = settings.zoom ?? caps.zoom.min;
+        }
+      } else {
+        controleZoom.hidden = true;
+      }
+    }
+
+    function consultarRecursos() {
+      if (!(diagnostico || testeIsolado)) return;
+      navigator.mediaDevices?.enumerateDevices?.().then(devices => {
+        dispositivos = devices.filter(d => d.kind === "videoinput");
+        camerasDisponiveis = dispositivos.map(d => d.label || "Câmera sem nome");
+        if (isIOS) preencherSeletor();
+        if (!leituraFinalizada) atualizarDiagnostico();
+      }).catch(() => {});
+      if (typeof window.BarcodeDetector?.getSupportedFormats === "function") {
+        window.BarcodeDetector.getSupportedFormats().then(formats => {
+          formatosNativos = formats.join(", ") || "Nenhum";
+          if (!leituraFinalizada) atualizarDiagnostico();
+        }).catch(() => {
+          formatosNativos = "Não foi possível consultar";
+        });
+      } else {
+        formatosNativos = "API não disponível";
+      }
+    }
+
+    entradaZoom.addEventListener("change", async () => {
+      if (leituraFinalizada || zoomOcupado) return;
+      const track = obterTrack();
+      if (!track) return;
+      zoomOcupado = true;
+      entradaZoom.disabled = true;
+      try {
+        const constraints = track.getConstraints?.() || {};
+        // Remove zoom anterior para evitar restrições avançadas incompatíveis.
+        const advanced = (constraints.advanced || []).map(({zoom, ...resto}) => resto)
+          .filter(item => Object.keys(item).length > 0);
+        await track.applyConstraints({
+          ...constraints,
+          advanced: [...advanced, {zoom: Number(entradaZoom.value)}]
+        });
+      } catch (e) {
+        console.log("Zoom não aceito:", e);
+      } finally {
+        zoomOcupado = false;
+        entradaZoom.disabled = false;
+        if (!leituraFinalizada) atualizarDiagnostico();
+      }
+    });
+
+    document.getElementById("copiarDiagnostico").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(ultimoRelatorio);
+        document.getElementById("mensagemCopia").textContent = "Diagnóstico copiado.";
+      } catch (e) {
+        document.getElementById("mensagemCopia").textContent =
+          "Não foi possível copiar automaticamente. Selecione e copie o texto.";
+      }
+    });
+
+    function trocarModo(changes) {
+      const url = new URL(window.location.href);
+      Object.entries(changes).forEach(([key, value]) => {
+        if (value === null) url.searchParams.delete(key);
+        else url.searchParams.set(key, value);
+      });
+      window.location.href = url.toString();
+    }
+
+    document.getElementById("modoComparacao").addEventListener("click", () =>
+      trocarModo({ modo: (modoV1 || modoOriginal) ? null : "v1" }));
+    seletorCamera.addEventListener("change", () => trocarModo({camera: seletorCamera.value}));
+    function preencherSeletor() {
+      const traseiras = dispositivos.filter(d => d.label && !/frontal|front|user/i.test(d.label));
+      if (!traseiras.length) return;
+      const options = [new Option("Seleção automática", ""), new Option("Preferir câmera principal", "principal")];
+      for (const d of traseiras) options.push(new Option(d.label, d.label));
+      seletorCamera.replaceChildren(...options);
+      seletorCamera.value = cameraEscolhida;
+      selecaoCamera.hidden = false;
+    }
+    document.getElementById("modoArea").addEventListener("click", () =>
+      trocarModo({ area: testarArea ? null : "1" }));
+    document.getElementById("modoComparacao").textContent = modoV1 || modoOriginal
+      ? "Testar motor V2 de alta resolução" : "Comparar com motor V1";
+    document.getElementById("modoComparacao").hidden = !isIOS;
+    document.getElementById("modoArea").textContent = testarArea
+      ? "Testar imagem inteira" : "Testar área retangular";
+
+    // API pública da biblioteca: formatos e decodificador ficam no construtor.
+    function criarScanner() {
+      return new Html5Qrcode("reader", {
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39
+        ],
+        useBarCodeDetectorIfSupported: true,
+        verbose: false
+      });
+    }
+
+    function criarConfig(otimizada) {
+      const config = { fps: 12, aspectRatio: 1.3333333 };
+      if (otimizada) {
+        config.videoConstraints = {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1440 },
+          aspectRatio: { ideal: 4 / 3 }
+        };
+      }
+      // Experimento opcional. O padrão preserva a área inteira e o layout.
+      if (testarArea) {
+        config.qrbox = (w, h) => ({
+          width: Math.max(1, Math.floor(w * 0.78)),
+          height: Math.max(1, Math.floor(h * 0.54))
+        });
+      }
+      return config;
+    }
+
+
+    // Carrega a biblioteca de decodificação apenas no iOS. Android segue o fluxo V1.
+    function carregarZXing() {
+      if (window.ZXing?.MultiFormatReader) return Promise.resolve(window.ZXing);
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js";
+        const timeout = setTimeout(() => {
+          script.onload = script.onerror = null;
+          script.remove();
+          reject(new Error("Tempo limite ao carregar ZXing."));
+        }, 12000);
+        script.onload = () => {
+          clearTimeout(timeout);
+          if (window.ZXing?.MultiFormatReader) resolve(window.ZXing);
+          else reject(new Error("ZXing não disponibilizado."));
+        };
+        script.onerror = () => {
+          clearTimeout(timeout);
+          reject(new Error("Falha ao carregar ZXing."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    async function localizarCamera() {
+      if (!cameraEscolhida || !isIOS) return null;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === "videoinput" && d.deviceId && d.label);
+      return cameraEscolhida === "principal"
+        ? cams.find(d => /^(câmera traseira|camera traseira|back camera|rear camera|back wide angle camera|rear wide angle camera)$/i.test(d.label)) || null
+        : cams.find(d => d.label === cameraEscolhida) || null;
+    }
+
+    function restricoesDiretas(device) {
+      const video = {
+        width: {ideal: 1920}, height: {ideal: 1440},
+        aspectRatio: {ideal: 4/3}, frameRate: {ideal: 30}
+      };
+      if (device) video.deviceId = {exact: device.deviceId};
+      else video.facingMode = {ideal: "environment"};
+      return {video, audio: false};
+    }
+
+    async function obterStreamDireto() {
+      let device = await localizarCamera().catch(() => null);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(restricoesDiretas(device));
+      } catch (e) {
+        if (!device || e.name === "NotAllowedError") throw e;
+        erroCamera = "Câmera selecionada indisponível; abertura automática.";
+        device = null;
+        stream = await navigator.mediaDevices.getUserMedia(restricoesDiretas(null));
+      }
+      // Após a primeira permissão, Safari pode só então revelar os rótulos.
+      if (!device && cameraEscolhida && !leituraFinalizada) {
+        const preferida = await localizarCamera().catch(() => null);
+        if (preferida && stream.getVideoTracks()[0]?.getSettings()?.deviceId !== preferida.deviceId) {
+          stream.getTracks().forEach(t => t.stop());
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(restricoesDiretas(preferida));
+          } catch(e) {
+            if (e.name === "NotAllowedError") throw e;
+            erroCamera = "Câmera selecionada indisponível; abertura automática.";
+            stream = await navigator.mediaDevices.getUserMedia(restricoesDiretas(null));
+          }
+        } else if (!preferida) {
+          erroCamera = "Câmera solicitada não identificada; seleção automática.";
+        }
+      }
+      return stream;
+    }
+
+    // object-fit: cover: recorta os pixels visíveis usando a proporção REAL do sensor.
+    // O canvas mantém a mesma quantidade de pixels do recorte: sem esticar nem reduzir.
+    function calcularRecorte(vw, vh, bw, bh, area) {
+      if (!(vw > 0 && vh > 0 && bw > 0 && bh > 0)) return null;
+      const escala = Math.max(bw/vw, bh/vh);
+      const visW = Math.min(vw, bw/escala), visH = Math.min(vh, bh/escala);
+      // Margem maior que a caixa visual para preservar as zonas silenciosas do código.
+      const w = Math.max(1, Math.floor(visW * (area ? .90 : 1)));
+      const h = Math.max(1, Math.floor(visH * (area ? .68 : 1)));
+      return {x: Math.floor((vw-w)/2), y: Math.floor((vh-h)/2), w, h};
+    }
+
+    async function abrirCameraDireta() {
+      const ZX = await carregarZXing();
+      if (leituraFinalizada) return;
+      perfilCamera = "iOS V2 — captura direta sem redução";
+      capturaDireta = true;
+      streamDireto = await obterStreamDireto();
+      if (leituraFinalizada) {
+        streamDireto.getTracks().forEach(t => t.stop());
+        return;
+      }
+      const root = document.getElementById("reader");
+      const video = document.createElement("video");
+      video.autoplay = true; video.muted = true; video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      const canvas = document.createElement("canvas");
+      canvas.dataset.capturaV2 = "1";
+      canvas.hidden = true;
+      root.replaceChildren(video, canvas);
+      video.srcObject = streamDireto;
+      const ctx = canvas.getContext("2d", {willReadFrequently:true});
+      if (!ctx) throw new Error("Canvas indisponível.");
+      await video.play();
+      // Metadados geralmente já disponíveis após play; se não, aguarda até 5 s.
+      for (let i=0; !video.videoWidth && i<50 && !leituraFinalizada; i++)
+        await new Promise(r => setTimeout(r,100));
+      if (leituraFinalizada) return;
+      if (!video.videoWidth) throw new Error("Vídeo sem resolução disponível.");
+      const hints = new Map();
+      hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [ZX.BarcodeFormat.CODE_128, ZX.BarcodeFormat.CODE_39]);
+      hints.set(ZX.DecodeHintType.TRY_HARDER, true);
+      const decoder = new ZX.MultiFormatReader();
+      let cinza;
+      function scan() {
+        if (leituraFinalizada || !capturaDireta) return;
+        const started = performance.now();
+        let resultado = null, processado = false;
+        try {
+          const box = video.getBoundingClientRect();
+          const r = calcularRecorte(video.videoWidth, video.videoHeight, box.width, box.height, testarArea);
+          if (r && video.readyState >= 2) {
+            recorteReal = r.w + " × " + r.h;
+            if (canvas.width !== r.w || canvas.height !== r.h) {
+              canvas.width = r.w; canvas.height = r.h;
+              cinza = new Uint8ClampedArray(r.w*r.h);
+            }
+            if (!cinza) cinza = new Uint8ClampedArray(r.w*r.h);
+            ctx.drawImage(video, r.x,r.y,r.w,r.h, 0,0,r.w,r.h);
+            const raw = ctx.getImageData(0,0,r.w,r.h).data;
+            for (let i=0,j=0; j<cinza.length; i+=4,j++) cinza[j]=(raw[i]+2*raw[i+1]+raw[i+2])>>2;
+            const source = new ZX.RGBLuminanceSource(cinza,r.w,r.h);
+            const bitmap = new ZX.BinaryBitmap(new ZX.HybridBinarizer(source));
+            processado = true;
+            // Ausência de código é normal; erros de captura permanecem no relatório.
+            try { resultado = decoder.decode(bitmap,hints).getText(); }
+            catch (_) {}
+          }
+        } catch(e) {
+          erroCamera = "Falha em quadro: " + String(e);
+        }
+        if (processado) {
+          tempoUltimoQuadro = Math.round(performance.now()-started);
+          tempoAcumulado += tempoUltimoQuadro;
+          contagemQuadros++;
+        }
+        if (resultado) { void finalizar(resultado); return; }
+        // Sem sobreposição de decodificações; até 6 tentativas por segundo.
+        timerDecodificacao = setTimeout(scan, Math.max(20, 167-(performance.now()-started)));
+      }
+      timerDecodificacao = setTimeout(scan, 100);
+    }
+
+    async function abrirCamera(otimizada) {
+      perfilCamera = otimizada ? "iOS otimizado (1920 × 1440 ideal)" : "Câmera original (resolução automática)";
+      capturaDireta = false;
+      html5QrCode = criarScanner();
+      const config = criarConfig(otimizada);
+      const device = isIOS && otimizada ? await localizarCamera().catch(() => null) : null;
+      if (device && config.videoConstraints) {
+        delete config.videoConstraints.facingMode;
+        config.videoConstraints.deviceId = {exact:device.deviceId};
+      }
+      await html5QrCode.start(
+        device ? device.deviceId : { facingMode: "environment" },
+        config,
+        decodedText => { void finalizar(decodedText); },
+        () => { /* ignora tentativas de leitura sem resultado */ }
+      );
+    }
+
+    async function iniciarScanner() {
+      status.innerText = "Acessando câmera...";
+      try {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Abra esta página em HTTPS e permita o acesso à câmera.");
+        }
+
+        const otimizada = isIOS && !modoOriginal;
+        try {
+          inicioPendente = otimizada && !modoV1
+            ? abrirCameraDireta()
+            : abrirCamera(otimizada);
+          await inicioPendente;
+        } catch (err) {
+          await liberarScanner();
+          // Não repete o pedido quando o usuário recusou a permissão.
+          const recusado = /NotAllowedError|PermissionDeniedError|permission denied|denied permission/i
+            .test(String(err));
+          if (!otimizada || recusado || leituraFinalizada) throw err;
+          erroCamera = "V2/otimizado indisponível; fallback html5-qrcode: " + String(err);
+          console.log(erroCamera, err);
+          try {
+            inicioPendente = abrirCamera(true);
+            await inicioPendente;
+          } catch (erroFallback) {
+            await liberarScanner();
+            if (leituraFinalizada || /NotAllowedError|PermissionDeniedError|permission denied/i.test(String(erroFallback))) throw erroFallback;
+            inicioPendente = abrirCamera(false);
+            await inicioPendente;
+          }
+          perfilCamera += " — fallback";
+        }
+        if (leituraFinalizada) return;
+        inicioLeitura = performance.now();
+        status.innerText = "Lendo...";
+        timerFoco = setTimeout(ativarAutofocoContinuo, 500);
+        consultarRecursos();
+        atualizarDiagnostico();
+        if (diagnostico || testeIsolado) {
+          timerDiagnostico = setInterval(atualizarDiagnostico, 1500);
+        }
+      } catch (err) {
+        if (!leituraFinalizada) {
+          erroCamera = String(err);
+          status.innerText = "Erro ao acessar câmera";
+          atualizarDiagnostico();
+          await liberarScanner();
+        }
+        console.log(err);
+      }
+    }
+
+    window.addEventListener("load", iniciarScanner);
+    window.addEventListener("pagehide", () => {
+      pararTimers();
+      obterVideo()?.srcObject?.getTracks().forEach(track => track.stop());
+      streamDireto?.getTracks().forEach(track => track.stop());
+    });
+  </script>
+
+</body>
+</html>
