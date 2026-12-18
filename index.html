@@ -436,7 +436,9 @@
     }
 
 
-    /* Painel de teste: oculto no funcionamento normal. */
+    /* V3 final: painel técnico invisível até ativação explícita pela URL.
+       Dupla proteção para evitar exibição acidental, inclusive antes de JS iniciar. */
+    #diagnostico:not([data-modo-tecnico="1"]),
     #diagnostico[hidden], #diagnostico [hidden] { display: none !important; }
     #diagnostico {
       margin-top: 24px;
@@ -532,7 +534,7 @@
 
 
     <section id="diagnostico" hidden aria-label="Diagnóstico técnico">
-      <strong>Diagnóstico técnico — versão de teste 3</strong>
+      <strong>Diagnóstico técnico — versão V3 final</strong>
       <div id="selecaoCamera" hidden>
         <label for="seletorCamera">Câmera traseira para o teste</label>
         <select id="seletorCamera"><option value="">Seleção automática</option></select>
@@ -570,7 +572,7 @@
 
   <script>
     /*
-     * INVENTJUS — LEITOR WEB | VERSÃO DE TESTE 3
+     * INVENTJUS — LEITOR WEB | VERSÃO V3 FINAL
      * - Preserva o layout, o retorno FlutterFlow e a configuração de câmera Android.
      * - iOS V3: ZXing-C++/WASM (zxing-wasm 2.2.2), captura direta em pixels originais.
      * - Prioriza câmera tripla traseira; zoom experimental 2x quando suportado.
@@ -581,7 +583,8 @@
      * - Seleção da câmera por nome, quando exposta; fallback para html5-qrcode V1.
      * - modo=v1 compara o motor anterior com a mesma câmera selecionada.
      * - Restringe a decodificação a CODE_128 e CODE_39 no construtor.
-     * - Diagnóstico opcional: ?diagnostico=1
+     * - Produção: sem parâmetros técnicos; painel e opções de teste desativados.
+     * - Diagnóstico opcional: ?diagnostico=1; mantém retorno normal ao FlutterFlow.
      * - Teste isolado, sem navegar ao FlutterFlow: ?diagnostico=1&teste=1
      * - Comparações: &modo=original (câmera original), &area=1 (recorte experimental).
      */
@@ -594,14 +597,18 @@
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const diagnostico = params.get("diagnostico") === "1";
     const testeIsolado = params.get("teste") === "1";
-    const modoOriginal = params.get("modo") === "original";
-    const testarArea = params.get("area") === "1";
-    const modoV1 = params.get("modo") === "v1";
-    const modoV2 = params.get("modo") === "v2";
-    const areaCompleta = params.get("area") === "full";
-    const contrasteModo = ["auto","on","off"].includes(params.get("contraste")) ? params.get("contraste") : "off";
-    const zoomURL = Number(params.get("zoom"));
-    const zoomInicial = params.has("zoom") && Number.isFinite(zoomURL) && zoomURL > 0
+    // Mantém compatibilidade com V3: teste=1 também ativa o painel técnico.
+    const modoTecnico = diagnostico || testeIsolado;
+    // Parâmetros experimentais somente têm efeito em modo técnico explícito.
+    const opcoesTecnicas = modoTecnico ? params : new URLSearchParams();
+    const modoOriginal = opcoesTecnicas.get("modo") === "original";
+    const testarArea = opcoesTecnicas.get("area") === "1";
+    const modoV1 = opcoesTecnicas.get("modo") === "v1";
+    const modoV2 = opcoesTecnicas.get("modo") === "v2";
+    const areaCompleta = opcoesTecnicas.get("area") === "full";
+    const contrasteModo = ["auto","on","off"].includes(opcoesTecnicas.get("contraste")) ? opcoesTecnicas.get("contraste") : "off";
+    const zoomURL = Number(opcoesTecnicas.get("zoom"));
+    const zoomInicial = opcoesTecnicas.has("zoom") && Number.isFinite(zoomURL) && zoomURL > 0
       ? zoomURL : (modoV2 ? 1 : 2);
     const WASM_VERSION = "2.2.2";
     const WASM_BASE = "https://cdn.jsdelivr.net/npm/zxing-wasm@" + WASM_VERSION + "/dist/";
@@ -619,7 +626,7 @@
     let formatoLido = null;
     let tamanhoCompleto = null;
     // A V3 prefere a câmera tripla traseira identificada pelo nome, não pelo índice.
-    const cameraEscolhida = params.has("camera") ? params.get("camera") : "tripla";
+    const cameraEscolhida = opcoesTecnicas.has("camera") ? opcoesTecnicas.get("camera") : "tripla";
     let capturaDireta = false;
     let streamDireto = null;
     let timerDecodificacao = null;
@@ -651,7 +658,8 @@
     const controleZoom = document.getElementById("controleZoom");
     const entradaZoom = document.getElementById("entradaZoom");
 
-    if (diagnostico || testeIsolado) painel.hidden = false;
+    painel.dataset.modoTecnico = modoTecnico ? "1" : "0";
+    painel.hidden = !modoTecnico;
 
     // Mantém URL, parâmetros, codificação e cache-buster originais.
     function voltarParaApp(tombo) {
@@ -810,7 +818,7 @@
       ? "Não informado" : typeof valor === "object" ? JSON.stringify(valor) : String(valor);
 
     function atualizarDiagnostico() {
-      if (!(diagnostico || testeIsolado)) return;
+      if (!modoTecnico) return;
       const track = obterTrack();
       const video = obterVideo();
       const canvas = document.querySelector("#reader canvas");
@@ -825,7 +833,7 @@
       const linhas = [
         "Sistema: " + (isIOS ? "iOS/iPadOS" : "Android/outro"),
         "Perfil: " + perfilCamera,
-        "Versão: teste 3",
+        "Versão: V3 final",
         "Biblioteca: " + (capturaDireta ? motorAtivo : "html5-qrcode 2.3.8"),
         "Fallback: " + (motivoFallback || "Nenhum"),
         "Inicialização do motor: " + exibir(tempoMotor) + " ms",
@@ -888,7 +896,7 @@
     }
 
     function consultarRecursos() {
-      if (!(diagnostico || testeIsolado)) return;
+      if (!modoTecnico) return;
       navigator.mediaDevices?.enumerateDevices?.().then(devices => {
         dispositivos = devices.filter(d => d.kind === "videoinput");
         camerasDisponiveis = dispositivos.map(d => d.label || "Câmera sem nome");
@@ -908,7 +916,7 @@
     }
 
     entradaZoom.addEventListener("change", async () => {
-      if (leituraFinalizada || zoomOcupado) return;
+      if (!modoTecnico || leituraFinalizada || zoomOcupado) return;
       const track = obterTrack();
       if (!track) return;
       zoomOcupado = true;
@@ -934,6 +942,7 @@
     });
 
     document.getElementById("copiarDiagnostico").addEventListener("click", async () => {
+      if (!modoTecnico) return;
       try {
         await navigator.clipboard.writeText(ultimoRelatorio);
         document.getElementById("mensagemCopia").textContent = "Diagnóstico copiado.";
@@ -944,6 +953,7 @@
     });
 
     function trocarModo(changes) {
+      if (!modoTecnico) return;
       const url = new URL(window.location.href);
       Object.entries(changes).forEach(([key, value]) => {
         if (value === null) url.searchParams.delete(key);
@@ -956,6 +966,7 @@
       trocarModo({ modo: (modoV2 || modoV1 || modoOriginal) ? null : "v2" }));
     seletorCamera.addEventListener("change", () => trocarModo({camera: seletorCamera.value}));
     function preencherSeletor() {
+      if (!modoTecnico) return;
       const traseiras = dispositivos.filter(d => d.label && !/frontal|front|user/i.test(d.label));
       if (!traseiras.length) return;
       const options = [new Option("Seleção automática", ""), new Option("Preferir câmera tripla traseira", "tripla"), new Option("Preferir câmera principal", "principal")];
@@ -1349,7 +1360,7 @@
           catch(e) {
             if(!leituraFinalizada) {
               erroCamera=String(e);
-              status.innerText="Erro no leitor — reinicie o teste";
+              status.innerText=testeIsolado ? "Erro no leitor — reinicie o teste" : "Erro no leitor — abra novamente";
               atualizarDiagnostico();
               await liberarScanner();
               if(testeIsolado) document.getElementById("reiniciarTeste").hidden=false;
@@ -1422,7 +1433,7 @@
         timerFoco = setTimeout(ativarAutofocoContinuo, 500);
         consultarRecursos();
         atualizarDiagnostico();
-        if (diagnostico || testeIsolado) {
+        if (modoTecnico) {
           timerDiagnostico = setInterval(atualizarDiagnostico, 1500);
         }
       } catch (err) {
